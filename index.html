@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pasapalabra Unión Europea</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        linear-gradient(rgba(0,40,120,0.75), rgba(0,40,120,0.85)),
+        url('https://upload.wikimedia.org/wikipedia/commons/b/b7/Flag_of_Europe.svg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 1200px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      color: #ffcc00;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .start-screen,
+    .end-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      min-height: 80vh;
+    }
+
+    button {
+      background: #ffcc00;
+      color: #003399;
+      border: none;
+      padding: 15px 25px;
+      border-radius: 12px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s ease;
+      font-weight: bold;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: #ffd633;
+    }
+
+    .game-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 900px;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .timer,
+    .score {
+      background: rgba(255,255,255,0.15);
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 1.2rem;
+    }
+
+    .progress-container {
+      width: 100%;
+      max-width: 900px;
+      height: 20px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #ffcc00;
+      transition: width 0.3s;
+    }
+
+    .rosco {
+      position: relative;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      margin: 20px auto;
+      transition: 0.4s ease;
+    }
+
+    .danger {
+      animation: dangerFlash 0.8s infinite;
+      box-shadow: 0 0 30px red;
+    }
+
+    @keyframes dangerFlash {
+      0% {
+        filter: drop-shadow(0 0 5px red);
+        transform: scale(1);
+      }
+
+      50% {
+        filter: drop-shadow(0 0 25px red);
+        transform: scale(1.02);
+      }
+
+      100% {
+        filter: drop-shadow(0 0 5px red);
+        transform: scale(1);
+      }
+    }
+
+    .background-timer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 7rem;
+      font-weight: bold;
+      color: rgba(255,255,255,0.12);
+      z-index: 0;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .letter {
+      position: absolute;
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      background: #1e90ff;
+      transition: 0.3s;
+      border: 2px solid white;
+    }
+
+    .pending {
+      background: #1e90ff;
+    }
+
+    .correct {
+      background: #28a745;
+    }
+
+    .wrong {
+      background: #dc3545;
+    }
+
+    .current {
+      background: #ffcc00;
+      color: #003399;
+      transform: scale(1.2);
+    }
+
+    .question-box {
+      background: rgba(255,255,255,0.15);
+      padding: 25px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 900px;
+      backdrop-filter: blur(4px);
+    }
+
+    .question-box h2 {
+      margin-bottom: 15px;
+      color: #ffcc00;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border-radius: 10px;
+      border: none;
+      margin-top: 15px;
+      font-size: 1rem;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media(max-width: 700px) {
+      .rosco {
+        width: 320px;
+        height: 320px;
+      }
+
+      .letter {
+        width: 32px;
+        height: 32px;
+        font-size: 0.8rem;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="screen start-screen" id="startScreen">
+    <h1>🇪🇺 Pasapalabra UE</h1>
+    <p>Demuestra cuánto sabes sobre la Unión Europea antes de que termine el tiempo.</p>
+
+    <div style="max-width:800px;background:rgba(255,255,255,0.15);padding:25px;border-radius:20px;margin:20px auto;line-height:1.8;backdrop-filter:blur(4px);">
+      <h2 style="color:#ffcc00;margin-bottom:15px;">📘 Instrucciones</h2>
+      <p>✔️ Responde correctamente a las preguntas relacionadas con la Unión Europea.</p>
+      <p>✔️ Puedes pulsar <strong>“Pasapalabra”</strong> para saltar una pregunta y volver más tarde.</p>
+      <p>✔️ Completa el rosco antes de que termine el tiempo.</p>
+      <p>✔️ Las letras cambiarán de color:</p>
+      <p>🔵 Pendiente | 🟡 Actual | 🟢 Correcta | 🔴 Incorrecta</p>
+    </div>
+
+    <div style="margin-top:20px;">
+      <h2 style="margin-bottom:20px;color:#ffcc00;">🎯 Selecciona dificultad</h2>
+
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;">
+        <button onclick="setDifficulty('facil')">🟢 Fácil</button>
+        <button onclick="setDifficulty('medio')">🟡 Medio</button>
+        <button onclick="setDifficulty('dificil')">🔴 Difícil</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen game-container" id="gameContainer">
+
+    <div class="top-bar">
+      <div class="timer">⏳ Tiempo: <span id="time">300</span>s</div>
+      <div class="score">⭐ Aciertos: <span id="score">0</span></div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="rosco" id="rosco">
+      <div class="background-timer" id="backgroundTimer">300</div>
+    </div>
+
+    <div class="question-box">
+      <h2 id="currentLetter"></h2>
+      <p id="question"></p>
+
+      <input type="text" id="answerInput" placeholder="Escribe tu respuesta...">
+
+      <div class="buttons">
+        <button onclick="checkAnswer()">Responder</button>
+        <button onclick="passQuestion()">Pasapalabra</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen end-screen hidden" id="endScreen">
+    <h1>🎉 Fin del Juego</h1>
+    <p id="finalMessage"></p>
+    <button onclick="restartGame()">Jugar de Nuevo</button>
+  </div>
+
+<script>
+
+const allQuestions = {
+
+  facil: [
+    {letter:'A', answer:'alemania', question:'País europeo cuya capital es Berlín.'},
+    {letter:'B', answer:'bruselas', question:'Capital de Bélgica y sede de instituciones europeas.'},
+    {letter:'C', answer:'croacia', question:'País que entró en la UE en 2013.'},
+    {letter:'D', answer:'democracia', question:'Sistema político basado en el voto ciudadano.'},
+    {letter:'E', answer:'erasmus', question:'Programa europeo para estudiar en otros países.'},
+    {letter:'F', answer:'francia', question:'País europeo cuya capital es París.'},
+    {letter:'G', answer:'grecia', question:'País considerado cuna de la democracia.'},
+    {letter:'H', answer:'himno', question:'La Oda a la Alegría es el ____ de la UE.'},
+    {letter:'I', answer:'italia', question:'País con capital en Roma.'},
+    {letter:'L', answer:'lisboa', question:'Capital de Portugal.'}
+  ],
+
+  medio: [
+    {letter:'A', answer:'alemania', question:'País europeo cuya capital es Berlín.'},
+    {letter:'B', answer:'bruselas', question:'Ciudad donde se encuentran importantes instituciones de la UE.'},
+    {letter:'C', answer:'croacia', question:'Último país en entrar en la Unión Europea en 2013.'},
+    {letter:'D', answer:'democracia', question:'Valor fundamental basado en la participación ciudadana.'},
+    {letter:'E', answer:'erasmus', question:'Programa europeo de intercambio de estudiantes.'},
+    {letter:'F', answer:'francia', question:'País europeo cuya capital es París.'},
+    {letter:'G', answer:'grecia', question:'País donde nació la democracia antigua.'},
+    {letter:'H', answer:'himno', question:'La Oda a la Alegría es el ____ oficial de la UE.'},
+    {letter:'I', answer:'italia', question:'País con capital en Roma.'},
+    {letter:'J', answer:'justicia', question:'Valor relacionado con la igualdad ante la ley.'},
+    {letter:'L', answer:'lisboa', question:'Tratado firmado en 2007 para reformar la UE.'},
+    {letter:'M', answer:'maastricht', question:'Tratado que creó oficialmente la Unión Europea.'},
+    {letter:'N', answer:'niza', question:'Ciudad francesa relacionada con un importante tratado europeo.'},
+    {letter:'O', answer:'otan', question:'Organización defensiva de la que forman parte muchos países europeos.'},
+    {letter:'P', answer:'parlamento', question:'Institución europea elegida directamente por los ciudadanos.'}
+  ],
+
+  dificil: [
+    {letter:'A', answer:'alemania', question:'País europeo cuya capital es Berlín.'},
+    {letter:'B', answer:'bruselas', question:'Ciudad donde se encuentran importantes instituciones de la UE.'},
+    {letter:'C', answer:'croacia', question:'Último país en entrar en la Unión Europea en 2013.'},
+    {letter:'D', answer:'democracia', question:'Valor fundamental basado en la participación ciudadana.'},
+    {letter:'E', answer:'erasmus', question:'Programa europeo de intercambio de estudiantes.'},
+    {letter:'F', answer:'francia', question:'País europeo cuya capital es París.'},
+    {letter:'G', answer:'grecia', question:'País donde nació la democracia antigua.'},
+    {letter:'H', answer:'himno', question:'La Oda a la Alegría es el ____ oficial de la UE.'},
+    {letter:'I', answer:'italia', question:'País con capital en Roma.'},
+    {letter:'J', answer:'justicia', question:'Valor relacionado con la igualdad ante la ley.'},
+    {letter:'L', answer:'lisboa', question:'Tratado firmado en 2007 para reformar la UE.'},
+    {letter:'M', answer:'maastricht', question:'Tratado que creó oficialmente la Unión Europea.'},
+    {letter:'N', answer:'niza', question:'Ciudad francesa relacionada con un importante tratado europeo.'},
+    {letter:'O', answer:'otan', question:'Organización defensiva de la que forman parte muchos países europeos.'},
+    {letter:'P', answer:'parlamento', question:'Institución europea elegida directamente por los ciudadanos.'},
+    {letter:'R', answer:'roma', question:'Ciudad donde se firmaron tratados clave de Europa.'},
+    {letter:'S', answer:'schengen', question:'Acuerdo que permite libre circulación entre países europeos.'},
+    {letter:'T', answer:'turismo', question:'Actividad económica muy importante en muchos países europeos.'},
+    {letter:'U', answer:'union', question:'La UE significa ____ Europea.'},
+    {letter:'V', answer:'varsovia', question:'Capital de Polonia.'},
+    {letter:'Z', answer:'zaragoza', question:'Ciudad española que no es capital europea pero empieza por Z.'}
+  ]
+};
+
+let questions = [];
+
+let currentIndex = 0;
+let difficulty = 'medio';
+let score = 0;
+let errors = 0;
+let timeLeft = 300;
+let timer;
+
+const rosco = document.getElementById('rosco');
+const questionText = document.getElementById('question');
+const currentLetterText = document.getElementById('currentLetter');
+const answerInput = document.getElementById('answerInput');
+const scoreText = document.getElementById('score');
+const timeText = document.getElementById('time');
+const progressBar = document.getElementById('progressBar');
+const backgroundTimer = document.getElementById('backgroundTimer');
+
+function createRosco() {
+  rosco.innerHTML = '';
+
+  const radius = 210;
+  const centerX = 250;
+  const centerY = 250;
+
+  questions.forEach((item, index) => {
+    const angle = (index / questions.length) * (2 * Math.PI) - Math.PI / 2;
+
+    const x = centerX + radius * Math.cos(angle) - 22;
+    const y = centerY + radius * Math.sin(angle) - 22;
+
+    const div = document.createElement('div');
+    div.classList.add('letter', 'pending');
+    div.style.left = `${x}px`;
+    div.style.top = `${y}px`;
+    div.id = `letter-${index}`;
+    div.textContent = item.letter;
+
+    rosco.appendChild(div);
+  });
+}
+
+function setDifficulty(level) {
+  difficulty = level;
+  questions = allQuestions[level];
+  startGame();
+}
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameContainer').style.display = 'flex';
+
+  createRosco();
+  showQuestion();
+
+  timer = setInterval(() => {
+    timeLeft--;
+    timeText.textContent = timeLeft;
+    backgroundTimer.textContent = timeLeft;
+
+    if(timeLeft <= 50) {
+      rosco.classList.add('danger');
+      backgroundTimer.style.color = 'rgba(255,0,0,0.25)';
+    }
+
+    if(timeLeft <= 0) {
+      endGame();
+    }
+  }, 1000);
+}
+
+function showQuestion() {
+
+  document.querySelectorAll('.letter').forEach(letter => {
+    letter.classList.remove('current');
+  });
+
+  let current = questions[currentIndex];
+
+  currentLetterText.textContent = `Letra ${current.letter}`;
+  questionText.textContent = current.question;
+
+  document.getElementById(`letter-${currentIndex}`).classList.add('current');
+
+  answerInput.value = '';
+  answerInput.focus();
+}
+
+function checkAnswer() {
+  const answer = answerInput.value.trim().toLowerCase();
+  const current = questions[currentIndex];
+  const currentLetter = document.getElementById(`letter-${currentIndex}`);
+
+  currentLetter.classList.remove('current');
+
+  if(answer === current.answer) {
+    currentLetter.classList.remove('pending');
+    currentLetter.classList.add('correct');
+    score++;
+    scoreText.textContent = score;
+  } else {
+    currentLetter.classList.remove('pending');
+    currentLetter.classList.add('wrong');
+    errors++;
+  }
+
+  updateProgress();
+  nextQuestion();
+}
+
+function passQuestion() {
+  nextQuestion();
+}
+
+function nextQuestion() {
+  currentIndex++;
+
+  if(currentIndex >= questions.length) {
+    endGame();
+    return;
+  }
+
+  showQuestion();
+}
+
+function updateProgress() {
+  const completed = score + errors;
+  const percent = (completed / questions.length) * 100;
+  progressBar.style.width = percent + '%';
+}
+
+function endGame() {
+  clearInterval(timer);
+
+  document.getElementById('gameContainer').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+
+  document.getElementById('finalMessage').innerHTML = `
+    ✅ Aciertos: ${score}<br>
+    ❌ Errores: ${errors}<br>
+    ⏳ Tiempo restante: ${timeLeft}s<br><br>
+    ¡Gran trabajo aprendiendo sobre la Unión Europea! 🇪🇺
+  `;
+}
+
+function restartGame() {
+  location.reload();
+}
+
+answerInput.addEventListener('keypress', function(e) {
+  if(e.key === 'Enter') {
+    checkAnswer();
+  }
+});
+
+</script>
+
+</body>
+</html>
